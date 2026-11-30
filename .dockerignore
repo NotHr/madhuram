@@ -1,0 +1,11 @@
+.git
+.env
+.env.*
+.dev.vars*
+node_modules
+.next
+.cloudflare-assets
+.wrangler
+__pycache__
+*.sqlite*
+*.db

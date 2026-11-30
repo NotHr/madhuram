@@ -1,0 +1,35 @@
+name: Docker Compose startup
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  startup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start a fresh archive without provider keys
+        run: |
+          test ! -e .env
+          docker compose up --build --detach --wait --wait-timeout 120
+      - name: Verify the app screen on the published port
+        run: |
+          google-chrome --headless --no-sandbox --disable-dev-shm-usage --disable-gpu \
+            --user-data-dir="$RUNNER_TEMP/anuragam-chrome" --virtual-time-budget=10000 \
+            --dump-dom http://localhost:3000 > "$RUNNER_TEMP/home.html"
+          grep -F '<h1>Create your profile</h1>' "$RUNNER_TEMP/home.html"
+      - name: Create a profile and open a sample archive
+        run: |
+          curl -fsS -c "$RUNNER_TEMP/cookies" -H 'Content-Type: application/json' \
+            -d '{"name":"Reviewer","handle":"reviewer","phone":"+12025550123","password":"local-review-only"}' \
+            http://localhost:3000/api/register | jq -e '.handle == "reviewer"'
+          token=$(curl -fsS -b "$RUNNER_TEMP/cookies" -H 'Content-Type: application/json' \
+            -d '{"name":"Review family","samples":true}' http://localhost:3000/api/spaces | jq -er '.token')
+          curl -fsS -b "$RUNNER_TEMP/cookies" -H "Authorization: Bearer $token" \
+            http://localhost:3000/api/feed | jq -e '.name == "Review family" and (.items | length) == 3'
+      - if: failure()
+        run: docker compose logs app
+      - if: always()
+        run: docker compose down --volumes

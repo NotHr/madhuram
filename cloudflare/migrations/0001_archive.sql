@@ -1,0 +1,15 @@
+CREATE TABLE IF NOT EXISTS spaces(token TEXT PRIMARY KEY,name TEXT);
+CREATE TABLE IF NOT EXISTS stories(token TEXT,id TEXT,body TEXT,audio BLOB,mime TEXT,PRIMARY KEY(token,id));
+CREATE TABLE IF NOT EXISTS members(token TEXT,name TEXT,relation TEXT,about TEXT,PRIMARY KEY(token,name));
+CREATE TABLE IF NOT EXISTS notices(id INTEGER PRIMARY KEY,token TEXT,name TEXT);
+CREATE TABLE IF NOT EXISTS users(handle TEXT PRIMARY KEY,name TEXT,salt TEXT,pw TEXT);
+CREATE TABLE IF NOT EXISTS sessions(key TEXT PRIMARY KEY,handle TEXT,expires INTEGER);
+CREATE TABLE IF NOT EXISTS seats(token TEXT,handle TEXT,admin INTEGER,PRIMARY KEY(token,handle));
+CREATE TABLE IF NOT EXISTS kin(token TEXT,viewer TEXT,target TEXT,label TEXT,PRIMARY KEY(token,viewer,target));
+CREATE TABLE IF NOT EXISTS inbox(id INTEGER PRIMARY KEY,token TEXT,viewer TEXT,target TEXT,seen INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS profiles(handle TEXT PRIMARY KEY,phone TEXT UNIQUE,about TEXT,photo TEXT);
+CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY,token TEXT,handle TEXT,text TEXT,created TEXT);
+CREATE TABLE IF NOT EXISTS recording_chunks(token TEXT NOT NULL,id TEXT NOT NULL,part INTEGER NOT NULL,data TEXT NOT NULL,PRIMARY KEY(token,id,part));
+CREATE INDEX IF NOT EXISTS seats_by_handle ON seats(handle);
+CREATE INDEX IF NOT EXISTS inbox_by_viewer ON inbox(viewer,seen,id);
+CREATE INDEX IF NOT EXISTS messages_by_space ON messages(token,id);
